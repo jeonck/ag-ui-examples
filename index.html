@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AG-UI, explained by example</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: auto; }
+  body { background: #fff; color: #111; font-family: 'Inter', system-ui, -apple-system, sans-serif; line-height: 1.6; }
+  body.ko { font-family: 'Gowun Batang', serif; }
+  body.ko h1, body.ko h2, body.ko h3, body.ko .brand { font-family: 'Gowun Batang', serif; }
+  h1, h2, h3, .brand { font-family: 'Playfair Display', 'Gowun Batang', serif; }
+  a { color: #1E5C3A; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: #f2f2f2; padding: 1px 5px; border-radius: 4px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- header ---------- */
+  header.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0 8px; }
+  .brand { font-size: 22px; font-weight: 700; }
+  .lang-switch { display: flex; gap: 4px; flex-shrink: 0; }
+  .lang-switch button { font-family: inherit; font-size: 14px; padding: 6px 14px; border: 1px solid #111; background: #fff; color: #111; cursor: pointer; border-radius: 999px; }
+  .lang-switch button[aria-pressed="true"] { background: #111; color: #fff; }
+  .hero { padding: 28px 0 8px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.15; margin-bottom: 12px; }
+  .hero p.lede { font-size: 18px; color: #444; max-width: 780px; }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 28px; }
+  .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; border: 1px solid #ddd; color: #444; }
+  .badge.sim { border-color: #b45309; color: #92400e; background: #fdf6e9; }
+
+  /* ---------- demo grid ---------- */
+  .demo { display: grid; grid-template-columns: 320px minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; align-items: start; }
+  @media (max-width: 1023px) { .demo { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid #ddd; border-radius: 14px; overflow: hidden; background: #fff; }
+  .panel-head { padding: 14px 16px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .panel-head h2 { font-size: 19px; }
+  .panel-head .sub { font-size: 12.5px; color: #666; }
+  .panel-body { padding: 16px; }
+
+  /* chat */
+  .chat-log { display: flex; flex-direction: column; gap: 10px; min-height: 220px; max-height: 340px; overflow-y: auto; margin-bottom: 14px; }
+  .msg { max-width: 92%; padding: 10px 12px; border-radius: 12px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: #1E5C3A; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.agent { align-self: flex-start; background: #f2f2f2; color: #111; border-bottom-left-radius: 4px; }
+  .chips { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .chip { text-align: left; font-family: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; background: #fff; color: #111; cursor: pointer; }
+  .chip:hover { border-color: #1E5C3A; color: #1E5C3A; }
+  .chip[aria-pressed="true"] { border-color: #1E5C3A; background: #eef5f0; }
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input-row input { flex: 1; min-width: 0; font-family: inherit; font-size: 14.5px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; }
+  .btn { font-family: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border: 1px solid #111; border-radius: 10px; background: #111; color: #fff; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: #fff; color: #111; }
+  .chat-hint { font-size: 13px; color: #666; margin-top: 10px; }
+
+  /* event log */
+  .log { display: flex; flex-direction: column; gap: 8px; min-height: 220px; max-height: 420px; overflow-y: auto; }
+  .log-empty { color: #888; font-size: 14px; padding: 8px 2px; }
+  .ev { border: 1px solid #eee; border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+  .ev-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .ev-time { color: #888; font-variant-numeric: tabular-nums; }
+  .ev-type { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+  .ev-type.run { background: #e8e8e8; color: #111; }
+  .ev-type.text { background: #e8eefc; color: #1d4ed8; }
+  .ev-type.tool { background: #fdf0dd; color: #92400e; }
+  .ev-type.state { background: #f1eafe; color: #6d28d9; }
+  .ev-payload { margin-top: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #333; word-break: break-all; white-space: pre-wrap; }
+
+  /* surface */
+  .surface { min-height: 420px; }
+  .surface-empty { color: #888; font-size: 14.5px; padding: 24px 4px; }
+  .surface-title { font-size: 19px; font-family: 'Playfair Display', 'Gowun Batang', serif; margin-bottom: 4px; }
+  .surface-note { font-size: 12.5px; color: #888; margin-bottom: 16px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  @media (max-width: 560px) { .metrics { grid-template-columns: 1fr; } }
+  .metric { border: 1px solid #e5e5e5; border-radius: 12px; padding: 14px; }
+  .metric .label { font-size: 13px; color: #666; }
+  .metric .value { font-size: 26px; font-weight: 700; margin-top: 2px; }
+  .chart-box { border: 1px solid #e5e5e5; border-radius: 12px; padding: 14px; margin-bottom: 18px; }
+  .chart-box h3 { font-size: 16px; margin-bottom: 6px; }
+  .chart-box svg { width: 100%; height: auto; display: block; }
+  .donut-wrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .donut-wrap svg { width: 180px; height: 180px; flex-shrink: 0; }
+  .legend { list-style: none; font-size: 14px; }
+  .legend li { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .legend .dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  /* calculator */
+  .calc { max-width: 320px; margin: 0 auto; }
+  .calc-display { border: 1px solid #ddd; border-radius: 12px; padding: 14px 16px; font-size: 30px; font-weight: 600; text-align: right; overflow-x: auto; white-space: nowrap; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .calc-keys button { font-family: inherit; font-size: 19px; padding: 14px 0; border: 1px solid #ddd; border-radius: 10px; background: #fff; color: #111; cursor: pointer; }
+  .calc-keys button:hover { border-color: #1E5C3A; }
+  .calc-keys button.op { background: #eef5f0; border-color: #cfe3d6; }
+  .calc-keys button.eq { background: #1E5C3A; color: #fff; border-color: #1E5C3A; grid-row: span 2; }
+  .calc-keys button.zero { grid-column: span 2; }
+  .calc-hint { font-size: 13px; color: #666; margin-top: 12px; text-align: center; }
+
+  /* ---------- explainer ---------- */
+  .explainer { margin: 56px 0 8px; }
+  .explainer h2 { font-size: clamp(26px, 4vw, 36px); margin-bottom: 8px; }
+  .explainer .lede { font-size: 17px; color: #444; max-width: 780px; margin-bottom: 28px; }
+  .map { display: grid; gap: 12px; margin-bottom: 40px; }
+  .map-row { display: grid; grid-template-columns: 200px 1fr; gap: 16px; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px 18px; }
+  @media (max-width: 640px) { .map-row { grid-template-columns: 1fr; gap: 4px; } }
+  .map-row .what { font-weight: 700; font-size: 15.5px; }
+  .map-row .how { color: #333; font-size: 15px; }
+  .families { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 40px; }
+  @media (max-width: 760px) { .families { grid-template-columns: 1fr; } }
+  .family { border: 1px solid #e5e5e5; border-radius: 12px; padding: 14px 16px; }
+  .family h3 { font-size: 16px; margin-bottom: 4px; }
+  .family h3 code { background: none; padding: 0; }
+  .family p { font-size: 14.5px; color: #333; }
+  .req { font-size: 12px; font-weight: 700; color: #1E5C3A; }
+  .split-line { font-size: 17px; border-left: 3px solid #1E5C3A; padding-left: 16px; margin-bottom: 40px; max-width: 820px; }
+  .blocks-line { font-size: 15px; color: #444; margin-bottom: 8px; max-width: 820px; }
+
+  footer { border-top: 1px solid #eee; margin-top: 48px; padding: 28px 0 48px; color: #666; font-size: 14px; }
+  footer p { margin-bottom: 8px; }
+  .to-top { position: fixed; right: 20px; bottom: 20px; font-family: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid #111; border-radius: 999px; background: #fff; color: #111; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">AG-UI</div>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang-btn="ko" aria-pressed="false">KO</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1 data-en="AG-UI, explained by example" data-ko="예시로 이해하는 AG-UI">AG-UI, explained by example</h1>
+    <p class="lede" data-en="One chat, one event stream, one rendered surface — three scenarios. Ask for a chart, a dashboard, or the calculator, and watch the protocol do its work." data-ko="하나의 채팅, 하나의 이벤트 스트림, 하나의 렌더링된 화면 — 세 가지 시나리오. 차트, 대시보드, 계산기 중 하나를 요청하면 프로토콜이 일하는 모습을 볼 수 있습니다.">One chat, one event stream, one rendered surface — three scenarios. Ask for a chart, a dashboard, or the calculator, and watch the protocol do its work.</p>
+    <div class="badge-row">
+      <span class="badge sim" data-en="Simulation — not a live agent" data-ko="시뮬레이션 — 라이브 에이전트가 아닙니다">Simulation — not a live agent</span>
+      <span class="badge" data-en="AG-UI 1.0 — spec frozen" data-ko="AG-UI 1.0 — 스펙 동결">AG-UI 1.0 — spec frozen</span>
+      <span class="badge" data-en="All shop data is fictional" data-ko="모든 가게 데이터는 가상입니다">All shop data is fictional</span>
+    </div>
+  </section>
+
+  <main class="demo">
+    <!-- ============ CHAT ============ -->
+    <section class="panel" aria-label="Chat">
+      <div class="panel-head">
+        <h2 data-en="Chat" data-ko="채팅">Chat</h2>
+        <span class="sub" data-en="your message = RunAgentInput" data-ko="당신의 메시지 = RunAgentInput">your message = RunAgentInput</span>
+      </div>
+      <div class="panel-body">
+        <div class="chat-log" id="chatLog"></div>
+        <div class="chips" id="chips">
+          <button type="button" class="chip" data-scenario="chart" data-en="Show weekly sales as a chart" data-ko="주간 매출을 차트로 보여줘">Show weekly sales as a chart</button>
+          <button type="button" class="chip" data-scenario="dashboard" data-en="Show the sales dashboard" data-ko="매출 대시보드를 보여줘">Show the sales dashboard</button>
+          <button type="button" class="chip" data-scenario="calculator" data-en="Open the calculator" data-ko="계산기를 열어줘">Open the calculator</button>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" autocomplete="off" data-en-ph="Type a message…" data-ko-ph="메시지를 입력하세요…" placeholder="Type a message…">
+          <button type="button" class="btn" id="sendBtn" data-en="Send" data-ko="보내기">Send</button>
+        </div>
+        <p class="chat-hint" data-en="Tip: type “chart”, “dashboard”, or “calculator” — or just tap a chip above." data-ko="팁: “chart”, “dashboard”, “calculator”라고 입력하거나 위 칩을 누르세요.">Tip: type “chart”, “dashboard”, or “calculator” — or just tap a chip above.</p>
+      </div>
+    </section>
+
+    <!-- ============ EVENT STREAM ============ -->
+    <section class="panel" aria-label="Event stream">
+      <div class="panel-head">
+        <h2 data-en="Event stream" data-ko="이벤트 스트림">Event stream</h2>
+        <button type="button" class="btn ghost" id="replayBtn" data-en="Replay" data-ko="다시 재생">Replay</button>
+      </div>
+      <div class="panel-body">
+        <p class="sub" style="font-size:13px;color:#666;margin-bottom:12px;" data-en="Typed events, streamed over HTTP + SSE or Protobuf. The agent sends events; the client renders them." data-ko="HTTP + SSE 또는 Protobuf로 스트리밍되는 타입 이벤트입니다. 에이전트가 이벤트를 보내면 클라이언트가 렌더링합니다.">Typed events, streamed over HTTP + SSE or Protobuf. The agent sends events; the client renders them.</p>
+        <div class="log" id="eventLog">
+          <p class="log-empty" data-en="Run a scenario and the events will appear here, one by one." data-ko="시나리오를 실행하면 이벤트가 하나씩 여기에 나타납니다.">Run a scenario and the events will appear here, one by one.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RENDERED SURFACE ============ -->
+    <section class="panel" aria-label="Rendered surface">
+      <div class="panel-head">
+        <h2 data-en="Rendered surface" data-ko="렌더링된 화면">Rendered surface</h2>
+        <span class="sub" data-en="Generative UI" data-ko="Generative UI">Generative UI</span>
+      </div>
+      <div class="panel-body">
+        <div class="surface" id="surface">
+          <p class="surface-empty" data-en="Run a scenario to render a surface here. The surface is drawn from the client's own pre-built component catalog — the agent sends data, not code." data-ko="시나리오를 실행하면 여기에 화면이 렌더링됩니다. 화면은 클라이언트의 자체 컴포넌트 카탈로그로 그려집니다 — 에이전트는 코드가 아니라 데이터를 보냅니다.">Run a scenario to render a surface here. The surface is drawn from the client's own pre-built component catalog — the agent sends data, not code.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ EXPLAINER ============ -->
+  <section class="explainer">
+    <h2 data-en="What you just saw" data-ko="방금 본 것">What you just saw</h2>
+    <p class="lede" data-en="The three panels map to the three sides of the protocol. Nothing on this page is a live agent — every event above is scripted — but the shape of the conversation is the real one." data-ko="세 패널은 프로토콜의 세 면에 대응합니다. 이 페이지에는 라이브 에이전트가 없습니다 — 위의 모든 이벤트는 스크립트이지만, 대화의 형태는 실제와 같습니다.">The three panels map to the three sides of the protocol. Nothing on this page is a live agent — every event above is scripted — but the shape of the conversation is the real one.</p>
+
+    <div class="map">
+      <div class="map-row">
+        <div class="what" data-en="Your message" data-ko="당신의 메시지">Your message</div>
+        <div class="how" data-en="is the RunAgentInput: the conversation, the frontend tools, the shared state, and the context — sent in one request." data-ko="RunAgentInput입니다. 대화, 프론트엔드 도구, 공유 상태, 컨텍스트를 하나의 요청으로 보냅니다.">is the RunAgentInput: the conversation, the frontend tools, the shared state, and the context — sent in one request.</div>
+      </div>
+      <div class="map-row">
+        <div class="what" data-en="The event log" data-ko="이벤트 로그">The event log</div>
+        <div class="how" data-en="is the typed event stream the agent sends back over HTTP + SSE or Protobuf: run lifecycle, text, tool calls, state. Each row is one event, with a timestamp and a JSON payload." data-ko="에이전트가 HTTP + SSE 또는 Protobuf로 돌려보내는 타입 이벤트 스트림입니다. 실행 수명주기, 텍스트, 도구 호출, 상태. 각 행이 하나의 이벤트이며 타임스탬프와 JSON 페이로드를 갖습니다.">is the typed event stream the agent sends back over HTTP + SSE or Protobuf: run lifecycle, text, tool calls, state. Each row is one event, with a timestamp and a JSON payload.</div>
+      </div>
+      <div class="map-row">
+        <div class="what" data-en="The rendered surface" data-ko="렌더링된 화면">The rendered surface</div>
+        <div class="how" data-en="is Generative UI. The agent sends data, not code. The client draws the chart, the dashboard, or the calculator with its own pre-built component catalog — so the result always matches the app's design." data-ko="Generative UI입니다. 에이전트는 코드가 아니라 데이터를 보냅니다. 클라이언트가 차트, 대시보드, 계산기를 자체 컴포넌트 카탈로그로 그리기 때문에 결과는 항상 앱의 디자인과 일치합니다.">is Generative UI. The agent sends data, not code. The client draws the chart, the dashboard, or the calculator with its own pre-built component catalog — so the result always matches the app's design.</div>
+      </div>
+      <div class="map-row">
+        <div class="what" data-en="The tool call" data-ko="도구 호출">The tool call</div>
+        <div class="how" data-en="is how the agent gets real data. In this demo the numbers are baked in; in the real protocol they come from a live tool the agent calls during the run." data-ko="에이전트가 실제 데이터를 가져오는 방법입니다. 이 데모의 숫자는 내장된 것이고, 실제 프로토콜에서는 실행 중에 에이전트가 호출하는 라이브 도구에서 옵니다.">is how the agent gets real data. In this demo the numbers are baked in; in the real protocol they come from a live tool the agent calls during the run.</div>
+      </div>
+    </div>
+
+    <h2 data-en="The 8 event families" data-ko="8개 이벤트 패밀리" style="font-size:clamp(22px,3.4vw,30px);">The 8 event families</h2>
+    <p class="lede" data-en="The 1.0 spec defines 31 event types in eight families. Only the run lifecycle is required; the rest are optional." data-ko="1.0 스펙은 31개 이벤트 타입을 8개 패밀리로 정의합니다. 필수인 것은 실행 수명주기뿐이고, 나머지는 선택입니다.">The 1.0 spec defines 31 event types in eight families. Only the run lifecycle is required; the rest are optional.</p>
+    <div class="families">
+      <div class="family">
+        <h3><span class="req" data-en="REQUIRED" data-ko="필수">REQUIRED</span> <span data-en="Runs and steps" data-ko="실행과 단계">Runs and steps</span></h3>
+        <p data-en="The lifecycle of one run: RUN_STARTED, RUN_FINISHED, RUN_ERROR, STEP_STARTED. Every run starts with RUN_STARTED and ends with RUN_FINISHED or RUN_ERROR." data-ko="한 번의 실행 수명주기: RUN_STARTED, RUN_FINISHED, RUN_ERROR, STEP_STARTED. 모든 실행은 RUN_STARTED로 시작해 RUN_FINISHED 또는 RUN_ERROR로 끝납니다.">The lifecycle of one run: RUN_STARTED, RUN_FINISHED, RUN_ERROR, STEP_STARTED. Every run starts with RUN_STARTED and ends with RUN_FINISHED or RUN_ERROR.</p>
+      </div>
+      <div class="family">
+        <h3 data-en="Text messages" data-ko="텍스트 메시지">Text messages</h3>
+        <p data-en="The assistant's reply, streamed token by token: TEXT_MESSAGE_START, TEXT_MESSAGE_CONTENT, TEXT_MESSAGE_END." data-ko="어시스턴트 답변을 토큰 단위로 스트리밍합니다: TEXT_MESSAGE_START, TEXT_MESSAGE_CONTENT, TEXT_MESSAGE_END.">The assistant's reply, streamed token by token: TEXT_MESSAGE_START, TEXT_MESSAGE_CONTENT, TEXT_MESSAGE_END.</p>
+      </div>
+      <div class="family">
+        <h3 data-en="Tool calls" data-ko="도구 호출">Tool calls</h3>
+        <p data-en="The agent using a tool: TOOL_CALL_START, TOOL_CALL_ARGS, TOOL_CALL_RESULT, TOOL_CALL_END — with streamed arguments and results." data-ko="에이전트가 도구를 사용합니다: TOOL_CALL_START, TOOL_CALL_ARGS, TOOL_CALL_RESULT, TOOL_CALL_END — 인자와 결과를 스트리밍합니다.">The agent using a tool: TOOL_CALL_START, TOOL_CALL_ARGS, TOOL_CALL_RESULT, TOOL_CALL_END — with streamed arguments and results.</p>
+      </div>
+      <div class="family">
+        <h3 data-en="State" data-ko="상태">State</h3>
+        <p data-en="Shared state between agent and app: STATE_SNAPSHOT, STATE_DELTA (JSON Patch, RFC 6902), MESSAGES_SNAPSHOT." data-ko="에이전트와 앱 사이의 공유 상태: STATE_SNAPSHOT, STATE_DELTA(JSON Patch, RFC 6902), MESSAGES_SNAPSHOT.">Shared state between agent and app: STATE_SNAPSHOT, STATE_DELTA (JSON Patch, RFC 6902), MESSAGES_SNAPSHOT.</p>
+      </div>
+      <div class="family">
+        <h3 data-en="Reasoning" data-ko="추론">Reasoning</h3>
+        <p data-en="The agent's thinking, visible or encrypted: REASONING_START, REASONING_MESSAGE, REASONING_ENCRYPTED_VALUE." data-ko="에이전트의 생각 과정. 보이거나 암호화된 형태입니다: REASONING_START, REASONING_MESSAGE, REASONING_ENCRYPTED_VALUE.">The agent's thinking, visible or encrypted: REASONING_START, REASONING_MESSAGE, REASONING_ENCRYPTED_VALUE.</p>
+      </div>
+      <div class="family">
+        <h3 data-en="Activity" data-ko="활동">Activity</h3>
+        <p data-en="Progress indicators while the agent works: ACTIVITY_SNAPSHOT, ACTIVITY_DELTA." data-ko="에이전트 작업 중 진행 표시입니다: ACTIVITY_SNAPSHOT, ACTIVITY_DELTA.">Progress indicators while the agent works: ACTIVITY_SNAPSHOT, ACTIVITY_DELTA.</p>
+      </div>
+      <div class="family">
+        <h3 data-en="Subagents" data-ko="서브에이전트">Subagents</h3>
+        <p data-en="Nested delegation to another agent: SUBAGENT_STARTED, SUBAGENT_FINISHED, SUBAGENT_ERROR." data-ko="다른 에이전트에게 위임하는 중첩 실행입니다: SUBAGENT_STARTED, SUBAGENT_FINISHED, SUBAGENT_ERROR.">Nested delegation to another agent: SUBAGENT_STARTED, SUBAGENT_FINISHED, SUBAGENT_ERROR.</p>
+      </div>
+      <div class="family">
+        <h3 data-en="Custom" data-ko="커스텀">Custom</h3>
+        <p data-en="An extension point for events outside the standard set: CUSTOM." data-ko="표준 외 이벤트를 위한 확장 지점입니다: CUSTOM.">An extension point for events outside the standard set: CUSTOM.</p>
+      </div>
+    </div>
+
+    <p class="split-line" data-en="MCP connects the agent to tools, A2A connects agents to each other, and AG-UI connects the agent to the user screen." data-ko="MCP는 에이전트와 도구를, A2A는 에이전트끼리를, AG-UI는 에이전트와 사용자 화면을 연결합니다.">MCP connects the agent to tools, A2A connects agents to each other, and AG-UI connects the agent to the user screen.</p>
+    <p class="blocks-line" data-en="The 8 building blocks: streaming chat, Generative UI, shared state (JSON Patch deltas), frontend tools, Human in the loop, Reasoning, Subagents, multimodal. 11 frameworks with demos, 22 including additional support." data-ko="8개 빌딩블록: 스트리밍 채팅, Generative UI, 공유 상태(JSON Patch 델타), 프론트엔드 도구, Human-in-the-loop, 추론, 서브에이전트, 멀티모달. 데모가 있는 프레임워크 11개, 추가 지원 포함 22개.">The 8 building blocks: streaming chat, Generative UI, shared state (JSON Patch deltas), frontend tools, Human in the loop, Reasoning, Subagents, multimodal. 11 frameworks with demos, 22 including additional support.</p>
+  </section>
+
+  <footer>
+    <p data-en="Sources: github.com/ag-ui-protocol/ag-ui · dojo.ag-ui.com (beautiful-chat demo) · @think.5x Threads post, Dec 3, 2026." data-ko="출처: github.com/ag-ui-protocol/ag-ui · dojo.ag-ui.com (beautiful-chat 데모) · @think.5x Threads 글, 2026년 12월 3일.">Sources: github.com/ag-ui-protocol/ag-ui · dojo.ag-ui.com (beautiful-chat demo) · @think.5x Threads post, Dec 3, 2026.</p>
+    <p data-en="Simulation — not a live agent. All shop data on this page is fictional sample data." data-ko="시뮬레이션입니다 — 라이브 에이전트가 아닙니다. 이 페이지의 모든 가게 데이터는 가상의 샘플입니다.">Simulation — not a live agent. All shop data on this page is fictional sample data.</p>
+  </footer>
+</div>
+
+<button type="button" class="to-top" id="toTopBtn" data-en="Back to top ↑" data-ko="맨 위로 ↑">Back to top ↑</button>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================== state ============================== */
+  var lang = 'en';
+  var state = {
+    running: false,
+    scenario: null,
+    messages: [],   // {role:'user'|'assistant', en:string, ko:string}
+    log: [],        // {time:string, type:string, cls:string, payload:string}
+    surface: null,  // 'chart' | 'dashboard' | 'calculator' | null
+    calc: { display: '0', acc: null, op: null, waiting: false }
+  };
+
+  /* ============================== data ============================== */
+  var SHOP = { en: 'Maple Table Kitchen', ko: 'Maple Table Kitchen' };
+  var WEEKLY_SALES = [
+    { day: { en: 'Mon', ko: '월' }, value: 820 },
+    { day: { en: 'Tue', ko: '화' }, value: 950 },
+    { day: { en: 'Wed', ko: '수' }, value: 780 },
+    { day: { en: 'Thu', ko: '목' }, value: 1100 },
+    { day: { en: 'Fri', ko: '금' }, value: 1450 },
+    { day: { en: 'Sat', ko: '토' }, value: 1680 },
+    { day: { en: 'Sun', ko: '일' }, value: 1240 }
+  ];
+  var SALES_MIX = [
+    { label: { en: 'Dine-in', ko: '매장 식사' }, pct: 45, color: '#1E5C3A' },
+    { label: { en: 'Takeout', ko: '포장' }, pct: 32, color: '#7FB08F' },
+    { label: { en: 'Delivery', ko: '배달' }, pct: 23, color: '#C9DCD0' }
+  ];
+  var METRICS = [
+    { label: { en: "Today's sales", ko: '오늘 매출' }, value: '$1,680' },
+    { label: { en: 'Orders this week', ko: '이번 주 주문' }, value: '342' },
+    { label: { en: 'Repeat customers', ko: '재방문 고객' }, value: '38%' }
+  ];
+
+  var SCENARIOS = {
+    chart: {
+      userMsg: { en: 'Show weekly sales as a chart', ko: '주간 매출을 차트로 보여줘' },
+      agentText: { en: 'Here is the weekly sales chart for Maple Table Kitchen — pulled from the sales tool.', ko: 'Maple Table Kitchen의 주간 매출 차트입니다. 매출 도구에서 가져왔어요.' },
+      tool: 'query_data',
+      toolArgs: '{"metric":"weekly_sales","shop":"maple-table-kitchen"}',
+      stateDelta: '[{"op":"replace","path":"/surface","value":"weekly-sales-chart"}]',
+      surface: 'chart'
+    },
+    dashboard: {
+      userMsg: { en: 'Show the sales dashboard', ko: '매출 대시보드를 보여줘' },
+      agentText: { en: "Here is the sales dashboard: today's sales, this week's orders, repeat customers, and the sales mix.", ko: '매출 대시보드입니다. 오늘 매출, 이번 주 주문, 재방문 고객, 매출 구성을 한 번에 보여줍니다.' },
+      tool: 'query_data',
+      toolArgs: '{"metric":"sales_dashboard","shop":"maple-table-kitchen"}',
+      stateDelta: '[{"op":"replace","path":"/surface","value":"sales-dashboard"}]',
+      surface: 'dashboard'
+    },
+    calculator: {
+      userMsg: { en: 'Open the calculator', ko: '계산기를 열어줘' },
+      agentText: { en: 'Here is the calculator. Try it — every result updates the shared state.', ko: '계산기입니다. 직접 눌러보세요 — 계산할 때마다 공유 상태가 업데이트됩니다.' },
+      tool: 'open_calculator',
+      toolArgs: '{"surface":"calculator"}',
+      stateDelta: '[{"op":"replace","path":"/surface","value":"calculator"}]',
+      surface: 'calculator'
+    }
+  };
+
+  var T = {
+    sampleNote: { en: 'Sample data — fictional', ko: '샘플 데이터 — 가상 수치입니다' },
+    chartTitle: { en: 'Weekly sales — Maple Table Kitchen', ko: '주간 매출 — Maple Table Kitchen' },
+    chartHeading: { en: 'Weekly sales (USD)', ko: '주간 매출 (USD)' },
+    dashTitle: { en: 'Sales dashboard — Maple Table Kitchen', ko: '매출 대시보드 — Maple Table Kitchen' },
+    mixTitle: { en: 'Sales mix', ko: '매출 구성' },
+    calcTitle: { en: 'Calculator', ko: '계산기' },
+    calcHint: { en: 'Click the buttons. Each = sends a STATE_DELTA with the display value.', ko: '버튼을 눌러보세요. = 를 누를 때마다 표시값이 STATE_DELTA로 전송됩니다.' },
+    fallback: { en: 'Try one of the three scenarios above: a chart, a dashboard, or the calculator.', ko: '위 세 가지 시나리오 중 하나를 골라보세요. 차트, 대시보드, 계산기.' },
+    surfaceEmpty: { en: 'Run a scenario to render a surface here. The surface is drawn from the client\'s own pre-built component catalog — the agent sends data, not code.', ko: '시나리오를 실행하면 여기에 화면이 렌더링됩니다. 화면은 클라이언트의 자체 컴포넌트 카탈로그로 그려집니다 — 에이전트는 코드가 아니라 데이터를 보냅니다.' }
+  };
+
+  /* ============================== helpers ============================== */
+  function $(id) { return document.getElementById(id); }
+  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function uid(prefix) { return prefix + '_' + Math.random().toString(36).slice(2, 8); }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtNum(n) { return n.toLocaleString('en-US'); }
+  function nowTime() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function splitChunks(text, n) {
+    var parts = [];
+    var size = Math.ceil(text.length / n);
+    for (var i = 0; i < text.length; i += size) parts.push(text.slice(i, i + size));
+    return parts;
+  }
+
+  /* ============================== i18n ============================== */
+  function setLang(next) {
+    lang = next;
+    document.documentElement.lang = next === 'ko' ? 'ko' : 'en';
+    document.body.classList.toggle('ko', next === 'ko');
+    var els = document.querySelectorAll('[data-en]');
+    for (var i = 0; i < els.length; i++) {
+      var v = els[i].getAttribute('data-' + next);
+      if (v !== null) els[i].textContent = v;
+    }
+    var inputs = document.querySelectorAll('[data-en-ph]');
+    for (var j = 0; j < inputs.length; j++) {
+      var ph = inputs[j].getAttribute('data-' + next + '-ph');
+      if (ph !== null) inputs[j].setAttribute('placeholder', ph);
+    }
+    var btns = document.querySelectorAll('[data-lang-btn]');
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].setAttribute('aria-pressed', btns[k].getAttribute('data-lang-btn') === next ? 'true' : 'false');
+    }
+    renderChat();
+    renderSurface();
+  }
+
+  /* ============================== chat ============================== */
+  function renderChat() {
+    var log = $('chatLog');
+    var html = '';
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i];
+      html += '<div class="msg ' + m.role + '">' + esc(m[lang]) + '</div>';
+    }
+    log.innerHTML = html;
+    log.scrollTop = log.scrollHeight;
+  }
+  function addUserMessage(text) {
+    state.messages.push({ role: 'user', en: text.en, ko: text.ko });
+    renderChat();
+  }
+  function addAssistantMessage(text) {
+    var idx = state.messages.push({ role: 'assistant', en: text.en, ko: text.ko }) - 1;
+    renderChat();
+    return idx;
+  }
+
+  /* ============================== event log ============================== */
+  function evClass(type) {
+    if (type.indexOf('RUN_') === 0) return 'run';
+    if (type.indexOf('TEXT_MESSAGE') === 0) return 'text';
+    if (type.indexOf('TOOL_CALL') === 0) return 'tool';
+    if (type.indexOf('STATE_') === 0 || type.indexOf('MESSAGES_') === 0) return 'state';
+    return 'run';
+  }
+  function logEvent(type, payloadObj) {
+    state.log.push({ time: nowTime(), type: type, cls: evClass(type), payload: JSON.stringify(payloadObj) });
+    renderLog();
+  }
+  function renderLog() {
+    var box = $('eventLog');
+    if (state.log.length === 0) {
+      box.innerHTML = '<p class="log-empty" data-en="Run a scenario and the events will appear here, one by one." data-ko="시나리오를 실행하면 이벤트가 하나씩 여기에 나타납니다.">Run a scenario and the events will appear here, one by one.</p>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < state.log.length; i++) {
+      var e = state.log[i];
+      html += '<div class="ev"><div class="ev-top"><span class="ev-time">' + esc(e.time) + '</span>' +
+        '<span class="ev-type ' + e.cls + '">' + esc(e.type) + '</span></div>' +
+        '<div class="ev-payload">' + esc(e.payload) + '</div></div>';
+    }
+    box.innerHTML = html;
+    box.scrollTop = box.scrollHeight;
+  }
+  function clearLog() { state.log = []; renderLog(); }
+
+  /* ============================== charts (hand-rolled SVG) ============================== */
+  function barChartSVG() {
+    var W = 560, H = 280, padL = 48, padB = 32, padT = 30;
+    var max = 1800;
+    var innerW = W - padL - 12, innerH = H - padT - padB;
+    var slot = innerW / WEEKLY_SALES.length;
+    var barW = Math.min(46, slot * 0.58);
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Weekly sales bar chart">';
+    var gridVals = [0, 600, 1200, 1800];
+    for (var g = 0; g < gridVals.length; g++) {
+      var gy = padT + innerH - (gridVals[g] / max) * innerH;
+      s += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - 12) + '" y2="' + gy + '" stroke="#eee" stroke-width="1"/>' +
+        '<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" font-size="11" fill="#888" text-anchor="end">' + fmtNum(gridVals[g]) + '</text>';
+    }
+    for (var i = 0; i < WEEKLY_SALES.length; i++) {
+      var d = WEEKLY_SALES[i];
+      var bh = (d.value / max) * innerH;
+      var x = padL + i * slot + (slot - barW) / 2;
+      var y = padT + innerH - bh;
+      s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW + '" height="' + bh.toFixed(1) + '" rx="4" fill="#1E5C3A"/>' +
+        '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" font-size="11.5" font-weight="600" fill="#111" text-anchor="middle">' + fmtNum(d.value) + '</text>' +
+        '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (padT + innerH + 18) + '" font-size="12" fill="#444" text-anchor="middle">' + esc(d.day[lang]) + '</text>';
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function donutSVG() {
+    var r = 70, cx = 100, cy = 100, C = 2 * Math.PI * r;
+    var s = '<svg viewBox="0 0 200 200" role="img" aria-label="Sales mix donut chart">';
+    var offset = 0;
+    for (var i = 0; i < SALES_MIX.length; i++) {
+      var part = SALES_MIX[i];
+      var len = (part.pct / 100) * C;
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + part.color + '" stroke-width="34" ' +
+        'stroke-dasharray="' + len.toFixed(1) + ' ' + (C - len).toFixed(1) + '" stroke-dashoffset="' + (-offset).toFixed(1) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"/>';
+      offset += len;
+    }
+    s += '<text x="' + cx + '" y="' + (cy - 4) + '" font-size="20" font-weight="700" fill="#111" text-anchor="middle">100%</text>' +
+      '<text x="' + cx + '" y="' + (cy + 18) + '" font-size="11" fill="#888" text-anchor="middle">USD</text></svg>';
+    return s;
+  }
+
+  /* ============================== surfaces ============================== */
+  function renderSurface() {
+    var box = $('surface');
+    if (!state.surface) {
+      box.innerHTML = '<p class="surface-empty">' + esc(T.surfaceEmpty[lang]) + '</p>';
+      return;
+    }
+    if (state.surface === 'chart') {
+      box.innerHTML =
+        '<h3 class="surface-title">' + esc(T.chartTitle[lang]) + '</h3>' +
+        '<p class="surface-note">' + esc(T.sampleNote[lang]) + '</p>' +
+        '<div class="chart-box"><h3>' + esc(T.chartHeading[lang]) + '</h3>' + barChartSVG() + '</div>';
+    } else if (state.surface === 'dashboard') {
+      var m = '';
+      for (var i = 0; i < METRICS.length; i++) {
+        m += '<div class="metric"><div class="label">' + esc(METRICS[i].label[lang]) + '</div><div class="value">' + esc(METRICS[i].value) + '</div></div>';
+      }
+      var leg = '';
+      for (var j = 0; j < SALES_MIX.length; j++) {
+        leg += '<li><span class="dot" style="background:' + SALES_MIX[j].color + '"></span>' + esc(SALES_MIX[j].label[lang]) + ' — ' + SALES_MIX[j].pct + '%</li>';
+      }
+      box.innerHTML =
+        '<h3 class="surface-title">' + esc(T.dashTitle[lang]) + '</h3>' +
+        '<p class="surface-note">' + esc(T.sampleNote[lang]) + '</p>' +
+        '<div class="metrics">' + m + '</div>' +
+        '<div class="chart-box"><h3>' + esc(T.mixTitle[lang]) + '</h3><div class="donut-wrap">' + donutSVG() + '<ul class="legend">' + leg + '</ul></div></div>' +
+        '<div class="chart-box"><h3>' + esc(T.chartHeading[lang]) + '</h3>' + barChartSVG() + '</div>';
+    } else if (state.surface === 'calculator') {
+      box.innerHTML =
+        '<h3 class="surface-title">' + esc(T.calcTitle[lang]) + '</h3>' +
+        '<p class="surface-note">' + esc(T.sampleNote[lang]) + '</p>' +
+        '<div class="calc"><div class="calc-display" id="calcDisplay">' + esc(state.calc.display) + '</div>' +
+        '<div class="calc-keys" id="calcKeys">' +
+        '<button type="button" data-key="AC">AC</button>' +
+        '<button type="button" data-key="%">%</button>' +
+        '<button type="button" class="op" data-key="÷">÷</button>' +
+        '<button type="button" class="op" data-key="×">×</button>' +
+        '<button type="button" data-key="7">7</button>' +
+        '<button type="button" data-key="8">8</button>' +
+        '<button type="button" data-key="9">9</button>' +
+        '<button type="button" class="op" data-key="−">−</button>' +
+        '<button type="button" data-key="4">4</button>' +
+        '<button type="button" data-key="5">5</button>' +
+        '<button type="button" data-key="6">6</button>' +
+        '<button type="button" class="op" data-key="+">+</button>' +
+        '<button type="button" data-key="1">1</button>' +
+        '<button type="button" data-key="2">2</button>' +
+        '<button type="button" data-key="3">3</button>' +
+        '<button type="button" class="eq" data-key="=">=</button>' +
+        '<button type="button" class="zero" data-key="0">0</button>' +
+        '<button type="button" data-key=".">.</button>' +
+        '</div><p class="calc-hint">' + esc(T.calcHint[lang]) + '</p></div>';
+      var keys = $('calcKeys');
+      if (keys) keys.addEventListener('click', onCalcKeysClick);
+    }
+  }
+
+  /* ============================== calculator logic ============================== */
+  function calcFormat(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return 'Error';
+    var r = Math.round(n * 1e10) / 1e10;
+    return String(r);
+  }
+  function calcCompute(a, op, b) {
+    if (op === '+') return a + b;
+    if (op === '−') return a - b;
+    if (op === '×') return a * b;
+    if (op === '÷') return b === 0 ? NaN : a / b;
+    return b;
+  }
+  function calcUpdateDisplay() {
+    var d = $('calcDisplay');
+    if (d) d.textContent = state.calc.display;
+  }
+  function calcLogState() {
+    logEvent('STATE_DELTA', { delta: [{ op: 'replace', path: '/calculator/display', value: state.calc.display }] });
+  }
+  function pressCalc(key) {
+    var c = state.calc;
+    if (key >= '0' && key <= '9') {
+      if (c.waiting) { c.display = key; c.waiting = false; }
+      else { c.display = c.display === '0' ? key : (c.display.length < 12 ? c.display + key : c.display); }
+    } else if (key === '.') {
+      if (c.waiting) { c.display = '0.'; c.waiting = false; }
+      else if (c.display.indexOf('.') === -1) { c.display += '.'; }
+    } else if (key === '%') {
+      c.display = calcFormat(parseFloat(c.display) / 100);
+      c.waiting = true;
+      calcLogState();
+    } else if (key === 'AC') {
+      c.display = '0'; c.acc = null; c.op = null; c.waiting = false;
+      calcLogState();
+    } else if (key === '=') {
+      if (c.op !== null && c.acc !== null) {
+        c.display = calcFormat(calcCompute(c.acc, c.op, parseFloat(c.display)));
+        c.acc = null; c.op = null; c.waiting = true;
+        calcLogState();
+      }
+    } else { // + − × ÷
+      if (c.op !== null && c.acc !== null && !c.waiting) {
+        c.display = calcFormat(calcCompute(c.acc, c.op, parseFloat(c.display)));
+        c.acc = parseFloat(c.display);
+      } else {
+        c.acc = parseFloat(c.display);
+      }
+      c.op = key; c.waiting = true;
+    }
+    calcUpdateDisplay();
+  }
+  function onCalcKeysClick(ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-key')) pressCalc(t.getAttribute('data-key'));
+  }
+
+  /* ============================== scenario runner ============================== */
+  function clearSurface() { state.surface = null; renderSurface(); }
+
+  async function runScenario(id) {
+    if (state.running) return;
+    var sc = SCENARIOS[id];
+    if (!sc) return;
+    state.running = true;
+    state.scenario = id;
+    clearLog();
+    clearSurface();
+    state.calc = { display: '0', acc: null, op: null, waiting: false };
+    addUserMessage(sc.userMsg);
+
+    var runId = uid('run');
+    logEvent('RUN_STARTED', { runId: runId, threadId: 'thread_01' });
+    await sleep(rand(300, 500));
+
+    var msgId = uid('msg');
+    logEvent('TEXT_MESSAGE_START', { messageId: msgId, role: 'assistant' });
+    var idx = addAssistantMessage({ en: '', ko: '' });
+    var full = sc.agentText[lang];
+    var chunks = splitChunks(full, 5);
+    for (var i = 0; i < chunks.length; i++) {
+      state.messages[idx][lang] += chunks[i];
+      renderChat();
+      logEvent('TEXT_MESSAGE_CONTENT', { messageId: msgId, delta: chunks[i] });
+      await sleep(60);
+    }
+    state.messages[idx].en = sc.agentText.en;
+    state.messages[idx].ko = sc.agentText.ko;
+    renderChat();
+    logEvent('TEXT_MESSAGE_END', { messageId: msgId });
+    await sleep(rand(300, 500));
+
+    var toolId = uid('tool');
+    logEvent('TOOL_CALL_START', { toolCallId: toolId, toolCallName: sc.tool });
+    await sleep(rand(300, 500));
+    logEvent('TOOL_CALL_ARGS', { toolCallId: toolId, delta: sc.toolArgs });
+    await sleep(rand(300, 500));
+    logEvent('TOOL_CALL_END', { toolCallId: toolId });
+    await sleep(rand(300, 500));
+
+    logEvent('STATE_DELTA', { delta: JSON.parse(sc.stateDelta) });
+    state.surface = sc.surface;
+    renderSurface();
+    await sleep(rand(300, 500));
+
+    logEvent('RUN_FINISHED', { runId: runId });
+    state.running = false;
+  }
+
+  function handleUserText(raw) {
+    var text = (raw || '').trim();
+    if (!text) return;
+    var low = text.toLowerCase();
+    if (low.indexOf('chart') !== -1 || text.indexOf('차트') !== -1) { runScenario('chart'); return; }
+    if (low.indexOf('dashboard') !== -1 || text.indexOf('대시보드') !== -1) { runScenario('dashboard'); return; }
+    if (low.indexOf('calculator') !== -1 || text.indexOf('계산기') !== -1) { runScenario('calculator'); return; }
+    if (state.running) return;
+    addUserMessage({ en: text, ko: text });
+    var msgId = uid('msg');
+    var runId = uid('run');
+    logEvent('RUN_STARTED', { runId: runId, threadId: 'thread_01' });
+    logEvent('TEXT_MESSAGE_START', { messageId: msgId, role: 'assistant' });
+    logEvent('TEXT_MESSAGE_CONTENT', { messageId: msgId, delta: T.fallback[lang] });
+    addAssistantMessage(T.fallback);
+    logEvent('TEXT_MESSAGE_END', { messageId: msgId });
+    logEvent('RUN_FINISHED', { runId: runId });
+  }
+
+  /* ============================== wiring (addEventListener only) ============================== */
+  var chips = document.querySelectorAll('[data-scenario]');
+  for (var c = 0; c < chips.length; c++) {
+    chips[c].addEventListener('click', function () {
+      runScenario(this.getAttribute('data-scenario'));
+    });
+  }
+  var langBtns = document.querySelectorAll('[data-lang-btn]');
+  for (var l = 0; l < langBtns.length; l++) {
+    langBtns[l].addEventListener('click', function () {
+      setLang(this.getAttribute('data-lang-btn'));
+    });
+  }
+  $('sendBtn').addEventListener('click', function () {
+    var input = $('chatInput');
+    handleUserText(input.value);
+    input.value = '';
+    input.focus();
+  });
+  $('chatInput').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') {
+      handleUserText(this.value);
+      this.value = '';
+    }
+  });
+  $('replayBtn').addEventListener('click', function () {
+    if (state.scenario) runScenario(state.scenario);
+    else runScenario('chart');
+  });
+  $('toTopBtn').addEventListener('click', function () {
+    window.scrollTo(0, 0);
+  });
+
+  renderChat();
+  renderLog();
+  renderSurface();
+
+  /* test hook (harmless in production) */
+  window.__demo = {
+    state: state,
+    SCENARIOS: SCENARIOS,
+    runScenario: runScenario,
+    pressCalc: pressCalc,
+    setLang: setLang,
+    calcCompute: calcCompute,
+    calcFormat: calcFormat,
+    barChartSVG: barChartSVG,
+    donutSVG: donutSVG
+  };
+})();
+</script>
+</body>
+</html>
